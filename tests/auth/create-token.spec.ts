@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures';
+import { bugAnnotation, KNOWN_BUGS } from '../../src/data/known-bugs';
 import { authErrorSchema, authTokenSchema } from '../../src/schemas/auth.schema';
 import { env } from '../../src/utils/env';
 import { expectMatchesSchema } from '../../src/utils/schema';
@@ -34,4 +35,18 @@ test.describe('POST /auth', () => {
       expect(json).not.toHaveProperty('token');
     });
   }
+
+  test(
+    'wrong credentials should return 401',
+    {
+      tag: ['@negative', '@known-bug'],
+      annotation: bugAnnotation(KNOWN_BUGS.authWrongCredentialsStatus),
+    },
+    async ({ authClient }) => {
+      test.fail(true, 'API returns 200 OK with { reason: "Bad credentials" }');
+      const res = await authClient.createToken({ username: env.username, password: 'nope' });
+
+      expect(res.status()).toBe(401);
+    },
+  );
 });
