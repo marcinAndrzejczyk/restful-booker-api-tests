@@ -25,4 +25,22 @@ test.describe('GET /booking/:id', () => {
       expect(res.headers()['content-type']).toContain('application/json');
     },
   );
+
+  for (const id of [0, 999_999_999]) {
+    test(`404 for booking id ${id}`, { tag: '@negative' }, async ({ bookingClient }) => {
+      const res = await bookingClient.getById(id);
+
+      expect(res.status()).toBe(404);
+    });
+  }
+
+  test(
+    '418 when Accept header is not supported',
+    { tag: '@negative' },
+    async ({ bookingClient, createdBooking }) => {
+      const res = await bookingClient.getById(createdBooking.id, { Accept: 'text/plain' });
+
+      expect(res.status()).toBe(418);
+    },
+  );
 });

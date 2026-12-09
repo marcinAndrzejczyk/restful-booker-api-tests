@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures';
 import { buildBooking } from '../../src/data/booking.factory';
-import { bookingSchema } from '../../src/schemas/booking.schema';
+import { bookingSchema, type Booking } from '../../src/schemas/booking.schema';
 import { basicAuthHeader } from '../../src/utils/auth';
 import { expectMatchesSchema } from '../../src/utils/schema';
 
@@ -45,6 +45,21 @@ test.describe('PUT /booking/:id', () => {
 
       expect(res.status()).toBe(200);
       expect(await res.json()).toEqual(newData);
+    },
+  );
+
+  test(
+    '400 when required field is missing, booking stays unchanged',
+    { tag: '@negative' },
+    async ({ authorizedBookingClient, bookingClient, createdBooking }) => {
+      const payload: Partial<Booking> = buildBooking();
+      delete payload.firstname;
+
+      const res = await authorizedBookingClient.update(createdBooking.id, payload);
+
+      expect(res.status()).toBe(400);
+      const current = await bookingClient.getById(createdBooking.id);
+      expect(await current.json()).toEqual(createdBooking.data);
     },
   );
 });
