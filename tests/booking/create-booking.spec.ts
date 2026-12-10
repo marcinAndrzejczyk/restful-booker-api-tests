@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures';
 import { addDays, buildBooking } from '../../src/data/booking.factory';
+import { bugAnnotation, KNOWN_BUGS } from '../../src/data/known-bugs';
 import { createBookingResponseSchema, type Booking } from '../../src/schemas/booking.schema';
 import { expectMatchesSchema } from '../../src/utils/schema';
 
@@ -80,4 +81,72 @@ test.describe('POST /booking - boundary values', () => {
       expect(body.booking).toEqual(payload);
     });
   }
+});
+
+test.describe('POST /booking - invalid payload', () => {
+  const requiredFields = [
+    'firstname',
+    'lastname',
+    'totalprice',
+    'depositpaid',
+    'bookingdates',
+  ] as const;
+
+  for (const field of requiredFields) {
+    test(
+      `400 when ${field} is missing`,
+      {
+        tag: ['@negative', '@known-bug'],
+        annotation: bugAnnotation(KNOWN_BUGS.createInvalidPayload),
+      },
+      async ({ bookingClient, cleanup }) => {
+        test.fail(true, 'API does not validate the payload and does not return 400');
+        const payload: Partial<Booking> = buildBooking();
+        delete payload[field];
+
+        const res = await bookingClient.create(payload);
+        await cleanup.trackIfCreated(res);
+
+        expect(res.status()).toBe(400);
+      },
+    );
+  }
+
+  const wrongTypes = [
+    { field: 'totalprice', value: 'one hundred' },
+    { field: 'depositpaid', value: 'yes' },
+    { field: 'bookingdates', value: 'next week' },
+  ];
+
+  for (const { field, value } of wrongTypes) {
+    test(
+      `400 when ${field} has wrong type`,
+      {
+        tag: ['@negative', '@known-bug'],
+        annotation: bugAnnotation(KNOWN_BUGS.createInvalidPayload),
+      },
+      async ({ bookingClient, cleanup }) => {
+        test.fail(true, 'API does not validate the payload and does not return 400');
+        const res = await bookingClient.create({ ...buildBooking(), [field]: value });
+        await cleanup.trackIfCreated(res);
+
+        expect(res.status()).toBe(400);
+      },
+    );
+  }
+
+  test(
+    '400 for empty body',
+    {
+      tag: ['@negative', '@known-bug'],
+      annotation: bugAnnotation(KNOWN_BUGS.createInvalidPayload),
+    },
+    async ({ bookingClient, cleanup }) => {
+      test.fail(true, 'API does not validate the payload and does not return 400');
+      const res = await bookingClient.create({});
+      await cleanup.trackIfCreated(res);
+
+      expect(res.status()).toBe(400);
+    },
+  );
 });
