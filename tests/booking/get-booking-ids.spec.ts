@@ -72,4 +72,15 @@ test.describe('GET /booking', () => {
       expect(await res.json()).toContainEqual({ bookingid: createdBooking.id });
     },
   );
+
+  test(
+    'unknown name gives an empty list, not 404',
+    { tag: '@negative' },
+    async ({ bookingClient }) => {
+      const res = await bookingClient.getIds({ firstname: `NoSuchGuest${Date.now()}` });
+
+      expect(res.status()).toBe(200);
+      expect(await res.json()).toEqual([]);
+    },
+  );
 });
