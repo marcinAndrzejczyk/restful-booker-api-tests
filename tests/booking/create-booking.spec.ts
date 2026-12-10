@@ -150,3 +150,30 @@ test.describe('POST /booking - invalid payload', () => {
     },
   );
 });
+
+test.describe('POST /booking - business rules', () => {
+  const invalidBookings: { name: string; overrides: Partial<Booking> }[] = [
+    { name: 'negative price', overrides: { totalprice: -100 } },
+    {
+      name: 'checkout before checkin',
+      overrides: { bookingdates: { checkin: '2027-05-10', checkout: '2027-05-01' } },
+    },
+  ];
+
+  for (const { name, overrides } of invalidBookings) {
+    test(
+      `rejects ${name}`,
+      {
+        tag: ['@negative', '@known-bug'],
+        annotation: bugAnnotation(KNOWN_BUGS.noBusinessValidation),
+      },
+      async ({ bookingClient, cleanup }) => {
+        test.fail(true, 'API accepts the booking with 200 OK');
+        const res = await bookingClient.create(buildBooking(overrides));
+        await cleanup.trackIfCreated(res);
+
+        expect(res.status()).toBe(400);
+      },
+    );
+  }
+});
